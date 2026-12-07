@@ -2,8 +2,10 @@ from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
-from app.database import get_db
+
 from app import models, schemas
+from app.database import get_db
+from app.logger import logger
 
 router = APIRouter(prefix="/v1")
 
@@ -13,6 +15,7 @@ def commit_or_409(db: Session):
         db.commit()
     except IntegrityError as exc:
         db.rollback()
+        logger.error("Ошибка целостности данных при сохранении в БД: %s", exc)
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="Нарушение уникальности или ссылочной целостности данных",
@@ -22,7 +25,9 @@ def commit_or_409(db: Session):
 def get_or_404(db: Session, model, item_id: int):
     obj = db.get(model, item_id)
     if not obj:
+        logger.warning("Запись %s с id=%s не найдена", model.__name__, item_id)
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Запись не найдена")
+    logger.debug("Получена запись %s с id=%s", model.__name__, item_id)
     return obj
 
 

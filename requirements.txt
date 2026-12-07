@@ -5,3 +5,6 @@ psycopg[binary]
 alembic
 pydantic[email]
 pydantic-settings
+pytest
+httpx
+ruff
